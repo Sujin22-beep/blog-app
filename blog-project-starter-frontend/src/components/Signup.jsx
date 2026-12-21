@@ -15,7 +15,7 @@ useEffect(() => {
         if(user){
           navigate("/home")
         }})
-    }, []);
+    }, [navigate]);
 
     const handleSubmit = (e) => {
         e.preventDefault();

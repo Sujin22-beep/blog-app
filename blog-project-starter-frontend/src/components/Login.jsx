@@ -15,7 +15,7 @@ function Login() {
         if(user){
           navigate("/home")
         }})
-    }, []);
+    }, [navigate]);
 
     const handleLogin = (e) => {
         e.preventDefault();
