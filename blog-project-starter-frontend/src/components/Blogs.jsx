@@ -25,7 +25,7 @@ function Blogs() {
         }
       })
 
-        axios.get("http://localhost:5000/api/blogs").then((res) => {
+        axios.get("https://blog-app-nq9q.vercel.app").then((res) => {
             console.log(res.data)
             setBlogs(res.data)
         }).catch(() => {
@@ -40,40 +40,56 @@ function Blogs() {
 
 
     const handleLike = async (blog_id) => {
-        try {
-            const response = await axios.patch(`http://localhost:5000/api/blogs/like/${blog_id}`);
-            // After successfully updating the likes count in the backend, fetch the updated list of blogs
-            if (response.status === 200) {
-                axios.get("http://localhost:5000/api/blogs").then((res) => {
-                    console.log(res.data)
-                    setBlogs(res.data)
-                }).catch(() => {
-                    console.log("Error fetching data")
-                })
-            }
-        } catch (error) {
-            console.error('Error liking the blog post:', error);
+    try {
+        const response = await axios.patch(
+            `${API_URL}/api/blogs/like/${blog_id}`
+        );
+
+        if (response.status === 200) {
+            const res = await axios.get(`${API_URL}/api/blogs`);
+            setBlogs(res.data);
         }
-    };
+    } catch (error) {
+        console.error("Error liking blog:", error);
+    }
+};
 
-    const handleNewBlogSubmit = (event) => {
-        event.preventDefault(); // Prevent form from refreshing the page
-        const today = new Date();
-        const date = today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+const handleNewBlogSubmit = async (event) => {
+    event.preventDefault();
 
+    const today = new Date();
 
-        const likes = 0
-        axios.post("https://blog-app-nq9q.vercel.app", { newTitle, date, newContent, likes }).then((res) => {
-            console.log(res.data)
+    const date = today.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
 
-            axios.get("https://blog-app-nq9q.vercel.app/").then((res) => {
-                console.log(res.data)
-                setBlogs(res.data)
-            }).catch(() => {
-                console.log("Error fetching data")
-            })
+    const likes = 0;
 
+    try {
+        const response = await axios.post(`${API_URL}/api/blogs`, {
+            newTitle,
+            date,
+            newContent,
+            likes
         });
+
+        console.log("Blog saved:", response.data);
+
+        const res = await axios.get(`${API_URL}/api/blogs`);
+        setBlogs(res.data);
+
+        setNewTitle('');
+        setNewContent('');
+
+        alert("Blog added successfully!");
+
+    } catch (error) {
+        console.error("Error saving blog:", error);
+        alert("Unable to save blog. Please check the backend.");
+    }
+};
 
 
 
