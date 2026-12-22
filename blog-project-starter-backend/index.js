@@ -1,14 +1,11 @@
 
 require("dotenv").config();
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 
 const app = express();
-console.log(
-    "MongoDB URI loaded:",
-    process.env.MONGODB_URI ? "YES" : "NO"
-);
 
 // Middleware
 app.use(cors({
@@ -19,13 +16,7 @@ app.use(cors({
 
 app.use(express.json());
 
-// MongoDB Atlas connection
-const MONGODB_URI = process.env.MONGODB_URI;
-
-if (!MONGODB_URI) {
-    console.error("MONGODB_URI environment variable is missing");
-}
-
+// MongoDB connection with caching
 let cached = global.mongoose;
 
 if (!cached) {
@@ -36,12 +27,15 @@ if (!cached) {
 }
 
 async function connectDB() {
-    if (cached.conn) {
-        return cached.conn;
-    }
+
+    const MONGODB_URI = process.env.MONGODB_URI;
 
     if (!MONGODB_URI) {
-        throw new Error("MongoDB connection string is missing");
+        throw new Error("MONGODB_URI is missing");
+    }
+
+    if (cached.conn) {
+        return cached.conn;
     }
 
     if (!cached.promise) {
@@ -60,13 +54,22 @@ async function connectDB() {
 
     return cached.conn;
 }
-mongoose.connect(process.env.MONGODB_URI)
-    .then(() => {
-        console.log("MongoDB Atlas connected successfully");
-    })
-    .catch((error) => {
-        console.log("MongoDB connection failed:", error.message);
-    });
+
+// Database middleware
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        console.error("Database connection error:", error.message);
+
+        res.status(500).json({
+            message: "Database connection failed",
+            error: error.message
+        });
+    }
+});
+
 // Blog Schema
 const blogSchema = new mongoose.Schema({
     newTitle: {
@@ -87,46 +90,28 @@ const blogSchema = new mongoose.Schema({
     }
 });
 
-// Use existing Blog model if already registered
 const Blog = mongoose.models.Blog ||
     mongoose.model("Blog", blogSchema);
-
-// Connect to database before processing requests
-app.use(async (req, res, next) => {
-    try {
-        await connectDB();
-        next();
-    } catch (error) {
-        console.error("Database connection error:", error);
-
-        res.status(500).json({
-            message: "Database connection failed",
-            error: error.message
-        });
-    }
-});
 
 // Test backend
 app.get("/", (req, res) => {
     res.send("Blog backend is running successfully!");
 });
 
-// GET: Display all blogs
+// GET all blogs
 app.get("/api/blogs", async (req, res) => {
     try {
         const blogs = await Blog.find({}).sort({ _id: -1 });
         res.status(200).json(blogs);
-
     } catch (error) {
-        console.error("Fetch error:", error);
-
+        console.error(error);
         res.status(500).json({
             message: "Unable to fetch blogs"
         });
     }
 });
 
-// POST: Add new blog
+// POST new blog
 app.post("/api/blogs", async (req, res) => {
     try {
         const { newTitle, newContent, date, likes } = req.body;
@@ -152,8 +137,7 @@ app.post("/api/blogs", async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Add blog error:", error);
-
+        console.error(error);
         res.status(500).json({
             message: "Unable to add blog",
             error: error.message
@@ -161,7 +145,7 @@ app.post("/api/blogs", async (req, res) => {
     }
 });
 
-// PUT: Update existing blog
+// PUT update blog
 app.put("/api/blogs/:id", async (req, res) => {
     try {
         const { newTitle, newContent } = req.body;
@@ -174,14 +158,8 @@ app.put("/api/blogs/:id", async (req, res) => {
 
         const updatedBlog = await Blog.findByIdAndUpdate(
             req.params.id,
-            {
-                newTitle,
-                newContent
-            },
-            {
-                new: true,
-                runValidators: true
-            }
+            { newTitle, newContent },
+            { new: true, runValidators: true }
         );
 
         if (!updatedBlog) {
@@ -196,8 +174,7 @@ app.put("/api/blogs/:id", async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Update blog error:", error);
-
+        console.error(error);
         res.status(500).json({
             message: "Unable to update blog",
             error: error.message
@@ -205,7 +182,7 @@ app.put("/api/blogs/:id", async (req, res) => {
     }
 });
 
-// PATCH: Like a blog
+// PATCH like blog
 app.patch("/api/blogs/:id/like", async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -216,12 +193,8 @@ app.patch("/api/blogs/:id/like", async (req, res) => {
 
         const updatedBlog = await Blog.findByIdAndUpdate(
             req.params.id,
-            {
-                $inc: { likes: 1 }
-            },
-            {
-                new: true
-            }
+            { $inc: { likes: 1 } },
+            { new: true }
         );
 
         if (!updatedBlog) {
@@ -233,8 +206,7 @@ app.patch("/api/blogs/:id/like", async (req, res) => {
         res.status(200).json(updatedBlog);
 
     } catch (error) {
-        console.error("Like error:", error);
-
+        console.error(error);
         res.status(500).json({
             message: "Unable to like blog",
             error: error.message
@@ -242,5 +214,5 @@ app.patch("/api/blogs/:id/like", async (req, res) => {
     }
 });
 
-// Export for Vercel
+// Vercel export
 module.exports = app;
