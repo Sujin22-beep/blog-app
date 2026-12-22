@@ -4,7 +4,7 @@ import axios from "axios";
 import Footer from './common/Footer';
 import auth from "../config/firebase";
 
-const API_URL = "https://blog-app-nq9q.vercel.app";
+const API_URL = "https://blog-app-6fh9.vercel.app";
 
 function Blogs() {
 
@@ -27,7 +27,7 @@ function Blogs() {
             }
         });
 
-        axios.get(`${API_URL}/api/blogs`)
+        axios.get(`axios.get(`${API_URL}/blogs`)`)
             .then((res) => {
                 console.log(res.data);
                 setBlogs(res.data);
@@ -43,11 +43,11 @@ function Blogs() {
     const handleLike = async (blog_id) => {
         try {
             const response = await axios.patch(
-                `${API_URL}/api/blogs/like/${blog_id}`
+                `axios.get(`${API_URL}/blogs`)`
             );
 
             if (response.status === 200) {
-                const res = await axios.get(`${API_URL}/api/blogs`);
+                const res = await axios.get(`axios.get(`${API_URL}/blogs`)`);
                 setBlogs(res.data);
             }
 
