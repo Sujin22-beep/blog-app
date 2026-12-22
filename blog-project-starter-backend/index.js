@@ -244,8 +244,3 @@ app.patch("/api/blogs/:id/like", async (req, res) => {
 
 // Export for Vercel
 module.exports = app;
-if (require.main === module) {
-    app.listen(5000, () => {
-        console.log("Server running on port 5000");
-    });
-}
