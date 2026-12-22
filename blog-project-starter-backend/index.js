@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const cors = require("cors")
 
 const app = express();
-app.use(cors())
+app.use(cors({origin:"https://blog-app-ul33.vercel.app"}))
 
 // Middleware
 app.use(bodyParser.json());
